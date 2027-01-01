@@ -132,7 +132,7 @@ textarea{resize:vertical}
 .item.done{background:var(--sunk)}.item.done .name{text-decoration:line-through;text-decoration-color:var(--muted)}
 .item.done .why,.item.done ul,.item.done .illus{display:none}
 .addpick{max-width:420px}
-@media (max-width:560px){.item{grid-template-columns:minmax(0,1fr) auto}.item .slot{grid-row:auto;grid-column:1/span 2;text-align:left;width:auto;display:flex;gap:6px;align-items:baseline}.item .slot b{display:inline;font-size:14px}.item .role{grid-column:1;grid-row:2}.item .lvl{grid-column:2;grid-row:2}.item>.name,.item>.why,.item>.howlink,.item>ul,.item>.illus,.rate{grid-column:1/-1!important}}
+@media (max-width:560px){.item{grid-template-columns:minmax(0,1fr) auto}.item .slot{grid-row:auto;grid-column:1/span 2;text-align:left;width:auto;display:flex;gap:6px;align-items:baseline}.item .slot b{display:inline;font-size:14px}.item .slot .go{display:inline;margin:0 0 0 2px}.item .role{grid-column:1;grid-row:2}.item .lvl{grid-column:2;grid-row:2}.item>.name,.item>.why,.item>.howlink,.item>.tmline,.item>ul,.item>.illus,.rate{grid-column:1/-1!important}}
 /* level pill */
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--sunk);color:var(--muted)}
 .pill .pct{font-family:var(--f-mono);font-weight:500}
@@ -260,6 +260,34 @@ textarea{resize:vertical}
 .theme-row .nm,.link{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:600;text-align:left}
 .link{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
 .theme-row .nm:hover,.link:hover{color:var(--accent)}
+/* Exercise timer: a small dock over the bottom of the screen that lives outside #main, so re-renders leave it alone */
+.tmline{grid-column:2/span 2;margin:2px 0 0}
+.tmbtn{display:inline-flex;gap:6px;align-items:center}
+.tmbtn .ico{font-size:11px}
+button.slot{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+button.slot:hover b,button.slot:focus-visible b{color:var(--accent)}
+button.slot .go{display:block;font-size:10px;color:var(--faint);margin-top:2px}
+body.timing main.wrap,body.timing .drawer{padding-bottom:120px}
+.tdock{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(520px,calc(100% - 20px));
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);overflow:hidden}
+.tdock .bar{height:4px;background:var(--sunk)}
+.tdock .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.tdock.rest .bar i,.tdock.ready .bar i{background:var(--lv-dev)}
+.tdock .in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 16px}
+.tdock .clock{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;line-height:1;min-width:3.2ch}
+.tdock.rest .clock,.tdock.ready .clock{color:var(--lv-dev)}
+.tdock.done .clock{color:var(--lv-conf)}
+.tdock .what{min-width:0}
+.tdock .ph{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdock .sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tdock .ctl{display:flex;gap:6px;align-items:center}
+.tdock .ctl button{width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:15px;display:grid;place-items:center;padding:0}
+.tdock .ctl button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tdock .ctl button.wide{width:auto;padding:0 12px;font-size:13px;font-weight:600}
+.tdock .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 12px 8px 16px;font-size:12px;color:var(--muted)}
+.tdock .foot button{background:none;border:0;padding:2px 0;font:inherit;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.tdock.flash{animation:tflash .7s ease-out}@keyframes tflash{0%{box-shadow:0 0 0 0 var(--accent)}100%{box-shadow:0 0 0 14px transparent}}}
+@media (max-width:420px){.tdock .clock{font-size:28px}.tdock .ctl button{width:34px;height:34px}}
 .load-error{margin:16px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
 </style>
 
@@ -286,6 +314,7 @@ textarea{resize:vertical}
 <main class="wrap" id="main"></main>
 <div data-version-footer></div>
 <div id="drawerHost"></div>
+<div id="timerHost"></div>
 <div id="toastHost"></div>
 
 <script>
@@ -320,7 +349,7 @@ const EQ={inline:'inline skates',quad:'quad skates',heel:'a heel brake',toe:'toe
 const STYLE_ID={foundations:'F',cruising:'C',park:'P',street:'S',dance:'D',slalom:'L','off-skate':'O'};
 const SKILLS=CATALOG.skills.map(s=>({id:s.id,st:STYLE_ID[s.style],n:s.name,d:s.difficulty,req:s.requires||[],sup:s.supports,eq:s.skates,
   need:s.needs&&s.needs.map(o=>o.join('|')),surf:s.surfaces,smooth:s.smoothGround?1:undefined,desc:s.description,cues:s.cues||[],illu:s.illustrations||[],
-  steps:s.steps||[],why:s.why||'',mis:s.mistakes||[]}));
+  steps:s.steps||[],why:s.why||'',mis:s.mistakes||[],tm:s.timer}));
 const BYID=Object.fromEntries(SKILLS.map(s=>[s.id,s]));
 // Drawings are inlined so they pick up the theme colours. They come from our own repo, but strip anything active anyway.
 const ILLU={};
@@ -1218,19 +1247,20 @@ function viewToday(){
     const doneRow=`<div class="rate">${done?`<span class="logged">✓ Done</span> <button data-undo="${i}">Undo</button>`:`<button class="mark" data-markdone="${i}">✓ Done</button>`}</div>`;
     // a step of your own in a routine: no skill behind it, so just tick it off
     if(!s) return it.cn!=null?`<article class="item${done?' done':''}">
-      <div class="slot"><b>${it.mins}</b><span>min</span></div>
+      <button class="slot" data-timer="${i}" title="Start a ${it.mins} minute timer" aria-label="Start a ${it.mins} minute timer"><b>${it.mins}</b><span>min</span><span class="go" aria-hidden="true">▶</span></button>
       <div class="role rt">Routine</div>
       <div class="lvl"><button class="rm" data-rmitem="${i}" aria-label="Remove ${esc(it.cn)} from today" title="Remove from today">×</button></div>
       <p class="name">${esc(it.cn)}</p>${doneRow}</article>`:'';
     const roleName={warm:'Warm-up',work:'Keep building',new:'New skill',review:'Review',off:'Off-skate',pick:'Your pick',fav:'Priority',rt:'Routine'}[it.role];
     const canHave=!done&&s.st!=='O'&&!comfy(s.id)&&conf(s.id)<70&&['new','work','pick','fav'].includes(it.role);
     return `<article class="item${done?' done':''}">
-      <div class="slot"><b>${it.mins}</b><span>min</span></div>
+      <button class="slot" data-timer="${i}" title="Start a ${it.mins} minute timer" aria-label="Start a ${it.mins} minute timer"><b>${it.mins}</b><span>min</span><span class="go" aria-hidden="true">▶</span></button>
       <div class="role ${it.role}">${roleName}${s.st!=='O'?' · '+esc(STYLES[s.st].n):''}${it.theme&&THEME_BY[it.theme]?`<span class="tag">${esc(THEME_BY[it.theme].n)}</span>`:''}</div>
       <div class="lvl">${pill(s.id)}${star(s.id)}<button class="rm" data-rmitem="${i}" aria-label="Remove ${esc(s.n)} from today" title="Remove from today">×</button></div>
       <button class="name" data-open="${s.id}">${esc(s.n)}</button>
       ${it.why?`<p class="why" style="grid-column:2/span 2">${esc(it.why)}</p>`:''}
       <ul style="grid-column:2/span 2">${s.cues.slice(0,s.st==='O'?s.cues.length:2).map(q=>`<li>${esc(q)}</li>`).join('')}</ul>
+      ${s.tm?`<p class="tmline"><button class="btn sm tmbtn" data-timer="${i}"><span class="ico" aria-hidden="true">▶</span> Timer · ${esc(timerSummary(s.tm))}</button></p>`:''}
       ${s.steps.length||s.why?`<p class="howlink small" style="grid-column:2/span 2;margin:0"><button class="link" data-open="${s.id}">How to do it${s.why?', why it helps':''}${s.mis.length?' and common mistakes':''}</button></p>`:''}
       ${illus(s,'card')}
       <div class="rate">${done&&done.r?`<span class="logged">✓ Done · ${RATINGS[done.r]}</span> <button data-undo="${i}">Undo</button>`:
@@ -1430,6 +1460,7 @@ function renderDrawer(){
     <p>${esc(s.desc)}</p>
     ${(THEMES_OF[s.id]||[]).length?`<p class="small muted">Themes: ${THEMES_OF[s.id].map(id=>`<button class="link" data-themeview="${id}">${esc(THEME_BY[id].n)}</button>`).join(', ')}</p>`:''}
     ${illus(s)}
+    ${s.tm?`<div><button class="btn sm tmbtn" data-timerskill="${s.id}"><span class="ico" aria-hidden="true">▶</span> Start timer · ${esc(timerSummary(s.tm))}</button></div>`:''}
     <div><h3>Cues</h3><ul>${s.cues.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></div>
     ${s.steps.length?`<div class="howto stack" style="gap:6px"><h3>How to do it</h3><ol>${s.steps.map(q=>`<li>${esc(q)}</li>`).join('')}</ol></div>`:''}
     ${s.why?`<div class="howto stack" style="gap:6px"><h3>Why it helps</h3><p>${esc(s.why)}</p></div>`:''}
@@ -1542,6 +1573,7 @@ function viewGear(){
 function viewSettings(){
   return `<div class="stack">
     <h2>Settings</h2>
+    <section class="panel stack"><h3>Exercise timer</h3>${timerPanel()}</section>
     <section class="panel stack"><h3>Google Drive</h3>${drivePanel()}</section>
     <section class="panel stack"><h3>Backup &amp; reset</h3>
       <p class="small">${backend==='cloud'?'Your progress is saved to your account and follows you to other devices.':'Your progress is saved in this browser only. Export a backup if you switch devices.'} The backup is a plain file with your log, skates, spots and photos, and you can import it into any copy of this app.</p>
@@ -1567,6 +1599,151 @@ document.addEventListener('dragleave',e=>{const z=dropZone(e);if(z&&!z.contains(
 document.addEventListener('drop',e=>{const z=dropZone(e);if(!z)return;e.preventDefault();z.classList.remove('dragging');
   const f=[...(e.dataTransfer.files||[])][0]; if(f) setPhoto(z.dataset.drop,z.dataset.owner,f); else toast('Drop an image file from your computer.')});
 function toast(t){const h=document.getElementById('toastHost');h.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;clearTimeout(toast.t);toast.t=setTimeout(()=>h.innerHTML='',2600)}
+/* ---------------- Exercise timer ----------------
+   Skills with a timer in skills.json get an interval timer (sets, rests, sides); any drill can run a plain countdown
+   of its minutes. It keeps wall-clock end times, so a throttled or backgrounded tab catches up instead of drifting.
+   Alerts are meant to be discreet: a quiet two-note chime (Web Audio, no files) and short buzzes. Settings are per device. */
+const LS_TIMER='skatingMentor.timer';
+const TSET=Object.assign({alert:'chime',awake:true,ready:true},lsGet(LS_TIMER)||{});
+const canBuzz=()=>typeof navigator.vibrate==='function';
+const canWake=()=>!!(navigator.wakeLock&&navigator.wakeLock.request);
+const ALERTS=[['chime','Chime + buzz'],['buzz','Buzz only'],['silent','Silent']];
+function fmtSecs(t){return t<60?t+'s':t%60?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):t/60+' min'}
+function timerSummary(tm){
+  const n=tm.sets||(tm.names?tm.names.length:1);
+  return (n>1?n+' × ':'')+fmtSecs(tm.work)+(tm.sides?' each side':'');
+}
+// The run as a list of phases: optional 5 s get-ready, then work / switch sides / rest
+function timerPhases(tm,title){
+  const P=[], n=tm.sets||(tm.names?tm.names.length:1), sides=tm.sides?['Left side','Right side']:[null];
+  if(TSET.ready) P.push({k:'ready',t:5,ph:'Get ready',sub:title});
+  for(let i=0;i<n;i++){
+    const nm=tm.names&&tm.names[i];
+    sides.forEach((sd,j)=>{
+      if(j) P.push({k:'rest',t:5,ph:'Switch sides',sub:'Next: '+[nm,'right side'].filter(Boolean).join(', ')});
+      const where=[n>1?`Set ${i+1} of ${n}`:'',sd].filter(Boolean).join(' · ');
+      P.push({k:'work',t:tm.work,ph:nm||tm.label||'Hold',sub:[where,title].filter(Boolean).join(' · ')});
+    });
+    if(i<n-1&&tm.rest) P.push({k:'rest',t:tm.rest,ph:tm.restLabel||'Rest',sub:'Next: '+(tm.names&&tm.names[i+1]||`set ${i+2} of ${n}`)});
+  }
+  return P;
+}
+let TIMER=null;   // {title,key,phases,i,end,left,paused,done}
+let audioCtx=null, wakeLock=null;
+function ensureAudio(){
+  if(TSET.alert!=='chime') return;
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume()}catch(e){audioCtx=null}
+}
+// Soft sine notes with a quick fade in and a long fade out, at a low volume
+function tone(f,at,len=0.5,vol=0.07){
+  const c=audioCtx, o=c.createOscillator(), g=c.createGain(), t=c.currentTime+at;
+  o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t+len+0.05);
+}
+const CUES={go:{notes:[[660,0],[880,0.14]],buzz:[70,60,70]}, stop:{notes:[[587,0]],buzz:[160]},
+  done:{notes:[[784,0,0.6],[659,0.18,0.6],[523,0.36,0.9]],buzz:[200,100,200,100,320]}};
+function timerCue(kind){
+  const c=CUES[kind]; if(!c||TSET.alert==='silent') return;
+  if(TSET.alert==='chime'&&audioCtx){try{if(audioCtx.state==='suspended') audioCtx.resume(); c.notes.forEach(([f,at,len])=>tone(f,at,len))}catch(e){}}
+  if(canBuzz()) try{navigator.vibrate(c.buzz)}catch(e){}
+}
+async function keepAwake(on){
+  if(on&&TSET.awake&&canWake()&&!wakeLock&&document.visibilityState==='visible'){
+    try{wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(e){wakeLock=null}
+  }else if(!on&&wakeLock){try{await wakeLock.release()}catch(e){} wakeLock=null}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TIMER&&!TIMER.paused&&!TIMER.done){keepAwake(true); timerTick()}});
+function timerStart(title,key,phases){
+  ensureAudio();
+  TIMER={title,key,phases,i:0,paused:false,done:false,end:Date.now()+phases[0].t*1000,left:phases[0].t*1000};
+  clearInterval(timerStart.iv); timerStart.iv=setInterval(timerTick,250);
+  document.body.classList.add('timing'); keepAwake(true); renderTimer(); timerTick();
+}
+function timerForItem(i){
+  const it=planCache&&planCache.items[i]; if(!it) return;
+  const s=BYID[it.id], key=it.id||'cn:'+it.cn;
+  if(s&&s.tm) return timerStart(s.n,key,timerPhases(s.tm,s.n));
+  timerStart(s?s.n:it.cn,key,timerPhases({work:it.mins*60,label:'Go'},s?s.n:it.cn).map(p=>p.k==='work'?{...p,sub:`${it.mins} min block · ${s?s.n:it.cn}`}:p));
+}
+function timerForSkill(id){const s=BYID[id]; if(s&&s.tm) timerStart(s.n,id,timerPhases(s.tm,s.n))}
+function timerTick(){
+  const T=TIMER; if(!T||T.paused||T.done) return;
+  let moved=false, cue=null;
+  while(Date.now()>=T.end){
+    moved=true;
+    if(T.i>=T.phases.length-1){T.done=true; cue='done'; break}
+    T.i++; T.end+=T.phases[T.i].t*1000; cue=T.phases[T.i].k==='work'?'go':'stop';
+  }
+  if(cue) timerCue(cue);   // after catching up on a sleeping tab, one alert for where we are now, not one per missed phase
+  if(T.done){clearInterval(timerStart.iv); keepAwake(false)}
+  renderTimer(moved);
+}
+function timerAct(a){
+  const T=TIMER; if(!T) return;
+  if(a==='pause'&&!T.done){T.left=Math.max(0,T.end-Date.now()); T.paused=true; keepAwake(false)}
+  else if(a==='resume'){ensureAudio(); T.end=Date.now()+T.left; T.paused=false; keepAwake(true)}
+  else if(a==='skip'&&!T.done){const now=Date.now(); T.end=now; if(T.paused){T.paused=false; keepAwake(true)} timerTick(); return}
+  else if(a==='restart'){return timerStart(T.title,T.key,T.phases)}
+  else if(a==='close'){clearInterval(timerStart.iv); TIMER=null; keepAwake(false); document.body.classList.remove('timing')}
+  else if(a==='alert'){const k=ALERTS.findIndex(x=>x[0]===TSET.alert); setTimerPref('alert',ALERTS[(k+1)%ALERTS.length][0]); ensureAudio(); timerCue('stop')}
+  else if(a==='markdone'){
+    const it=planCache&&planCache.items.find(x=>(x.id||'cn:'+x.cn)===T.key);
+    if(it&&!it.done){it.done={r:0}; savePlan(); toast(T.title+' marked done')}
+    clearInterval(timerStart.iv); TIMER=null; keepAwake(false); document.body.classList.remove('timing');
+  }
+  renderTimer();
+}
+function setTimerPref(k,v){TSET[k]=v; lsSet(LS_TIMER,TSET); if(tab==='settings') render()}
+function renderTimer(flash){
+  const host=document.getElementById('timerHost'), T=TIMER;
+  if(!T){host.innerHTML='';return}
+  const p=T.phases[T.i], ms=T.done?0:T.paused?T.left:Math.max(0,T.end-Date.now()), sec=Math.ceil(ms/1000);
+  const clock=sec>=60?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):String(sec);
+  const pct=T.done?100:Math.min(100,100-ms/(p.t*10));
+  const inPlan=planCache&&planCache.items.some(x=>(x.id||'cn:'+x.cn)===T.key&&!x.done);
+  const alertName=(ALERTS.find(x=>x[0]===TSET.alert)||ALERTS[0])[1]+(TSET.alert!=='silent'&&!canBuzz()&&TSET.alert==='buzz'?' (no vibration here)':'');
+  let el=host.querySelector('.tdock');
+  const sig=T.i+'|'+T.paused+'|'+T.done+'|'+TSET.alert+'|'+inPlan;
+  if(!el||el.dataset.sig!==sig){
+    host.innerHTML=`<section class="tdock ${T.done?'done':p.k}" role="timer" aria-label="Exercise timer" data-sig="${sig}">
+      <div class="bar"><i></i></div>
+      <div class="in">
+        <div class="clock" aria-live="off"></div>
+        <div class="what"><div class="ph" aria-live="polite">${T.done?'Done ✓':T.paused?'Paused · '+esc(p.ph):esc(p.ph)}</div><div class="sub">${esc(T.done?T.title:p.sub)}</div></div>
+        <div class="ctl">${T.done?`${inPlan?`<button class="main wide" data-tmact="markdone">✓ Mark done</button>`:''}<button class="wide" data-tmact="restart">Again</button>`:
+          `<button class="main" data-tmact="${T.paused?'resume':'pause'}" aria-label="${T.paused?'Resume':'Pause'}" title="${T.paused?'Resume':'Pause'}">${T.paused?'▶':'❚❚'}</button><button data-tmact="skip" aria-label="Skip to next" title="Skip to next">⏭</button>`}
+          <button data-tmact="close" aria-label="Close timer" title="Close timer">×</button></div>
+      </div>
+      <div class="foot"><span>${T.phases.filter(x=>x.k==='work').length>1?`${T.phases.slice(0,T.i+1).filter(x=>x.k==='work').length} of ${T.phases.filter(x=>x.k==='work').length}`:''}</span>
+        <span>${!T.done?`<button data-tmact="restart">Restart</button> · `:''}<button data-tmact="alert" title="Change how the timer alerts you">${esc(alertName)}</button></span></div>
+    </section>`;
+    el=host.querySelector('.tdock');
+    if(flash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('flash')}
+  }
+  el.querySelector('.clock').textContent=T.done?'0':clock;
+  el.querySelector('.bar i').style.width=pct+'%';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tmact],[data-timer],[data-timerskill]'); if(!b) return;
+  e.stopPropagation();
+  if(b.dataset.tmact) timerAct(b.dataset.tmact);
+  else if(b.dataset.timer) timerForItem(+b.dataset.timer);
+  else timerForSkill(b.dataset.timerskill);
+},true);
+function timerPanel(){
+  return `<p class="small">A countdown for timed exercises like wall sits, planks and stretches, and for any drill’s block of minutes. When a set or rest ends it gives a quiet chime and a short buzz, so you don’t have to watch the screen.</p>
+    <div class="row">${ALERTS.map(([k,l])=>`<button class="chip" aria-pressed="${TSET.alert===k}" data-tmpref="alert" data-v="${k}">${l}</button>`).join('')}<button class="btn sm ghost" data-tmpref="test">Try it</button></div>
+    ${canBuzz()?'':`<p class="small muted">This browser can’t vibrate (iPhones and most desktops can’t), so the chime is the only alert here. Silent shows the countdown and a flash only.</p>`}
+    <label class="small row" style="gap:8px"><input type="checkbox" data-tmpref="awake"${TSET.awake?' checked':''}${canWake()?'':' disabled'}> Keep the screen on while the timer runs${canWake()?'':' (not supported in this browser)'}</label>
+    <label class="small row" style="gap:8px"><input type="checkbox" data-tmpref="ready"${TSET.ready?' checked':''}> 5 second get-ready countdown first</label>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tmpref]'); if(!b) return;
+  e.stopPropagation();
+  if(b.dataset.tmpref==='alert'){setTimerPref('alert',b.dataset.v); ensureAudio(); timerCue('stop')}
+  else if(b.dataset.tmpref==='test'){ensureAudio(); timerCue('go'); setTimeout(()=>timerCue('stop'),900); setTimeout(()=>timerCue('done'),1800)}
+},true);
+document.addEventListener('change',e=>{const b=e.target.closest('input[data-tmpref]'); if(b) setTimerPref(b.dataset.tmpref,b.checked)});
 function touchProfile(){state.profile.examples=false;saveProfile()}
 async function logRating(skill,r,note,quiet){
   const c=state.profile.ctx;

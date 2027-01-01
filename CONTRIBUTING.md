@@ -29,6 +29,10 @@ Here is a complete example:
 }
 ```
 
+## Make an exercise timed
+
+Add a `timer` to a skill and the app offers an interval timer for it, with a quiet chime and a buzz when each set or rest ends. `"timer": {"work": 45, "rest": 30, "sets": 3}` is three 45 second holds with 30 seconds between. Add `"sides": true` to do each set on both sides, `label`/`restLabel` to change what it says (e.g. `"Sprint"` and `"Easy"`), or `names` to give each set its own name, as the stretches do. The schema explains each field.
+
 ## Add or change a focus theme
 
 Focus themes live in [`data/themes.json`](data/themes.json). Each has an `id` (never change one that has shipped: people's choices are saved by id), a `name`, a one-sentence `description`, and `skills`: the on-skate skills that make up the theme plus the off-skate drills that help with it. You don't need to list prerequisites; the app works on whatever leads up to a theme's skills automatically.

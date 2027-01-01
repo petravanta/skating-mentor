@@ -376,6 +376,7 @@
     "requires": ["longstride", "crossfwd"],
     "needs": [["space"]],
     "description": "Short hard efforts with easy recovery laps.",
+    "timer": {"work": 20, "rest": 40, "sets": 8, "label": "Sprint", "restLabel": "Easy"},
     "cues": ["8 × 20 seconds hard, 40 easy", "Stay low on the sprints", "Crossovers through the corners"]
   },
   {
@@ -670,6 +671,7 @@
     "difficulty": 2,
     "requires": ["stance"],
     "description": "Standing still, put one skate ahead on its back wheel with the toe up and the other behind on its front wheel with the heel up, and hold the balance. The stationary start of heel-toe rolls and manuals.",
+    "timer": {"work": 20, "rest": 10, "sets": 3, "sides": true},
     "illustrations": ["heeltoe-still.svg"],
     "cues": [
       "Front skate on its heel wheel, back skate on its toe wheel",
@@ -1005,6 +1007,7 @@
     "requires": [],
     "supports": ["stance", "shootduck", "endurance"],
     "description": "Hold a skating-depth sit against a wall. 3 × 45 seconds.",
+    "timer": {"work": 45, "rest": 30, "sets": 3},
     "illustrations": ["wallsit.svg"],
     "cues": ["Thighs near parallel", "Breathe steadily", "Add time each week"]
   },
@@ -1016,6 +1019,7 @@
     "requires": [],
     "supports": ["glide1", "edges", "tstop"],
     "description": "Stand on one leg for 30 seconds, then with eyes closed.",
+    "timer": {"work": 30, "rest": 10, "sets": 2, "sides": true},
     "illustrations": ["balance.svg"],
     "cues": [
       "Soft knee, hip level",
@@ -1082,6 +1086,7 @@
     "requires": [],
     "supports": ["stance", "spin2", "powerslide", "heelwheel", "manual-roll"],
     "description": "Core holds that keep your upper body quiet on skates.",
+    "timer": {"work": 30, "rest": 20, "sets": 3},
     "cues": [
       "Straight line from head to heels",
       "3 × 30 seconds each",
@@ -1096,6 +1101,7 @@
     "requires": [],
     "supports": ["spreadeagle", "shootduck", "powerslide", "mohawk"],
     "description": "Five stretches after skating, about 8 minutes. Hold each for 30–45 seconds per side, easing in without bouncing; mild tension is right, sharp pain is not.",
+    "timer": {"work": 40, "rest": 5, "names": ["Kneeling hip flexor, left", "Kneeling hip flexor, right", "Hamstring with a strap, left", "Hamstring with a strap, right", "Butterfly", "Side lunge hold, left", "Side lunge hold, right", "Figure-4, left", "Figure-4, right"]},
     "illustrations": ["stretch-1.svg", "stretch-2.svg", "stretch-3.svg", "stretch-4.svg", "stretch-5.svg"],
     "cues": [
       "Kneeling hip flexor: one knee down, other foot ahead; tuck the hips under and shift forward until the front of the back hip stretches",
@@ -1154,6 +1160,7 @@
     "requires": ["balance"],
     "supports": ["glide1", "frontside", "soul", "heeltoe-still", "heeltoe", "manual-wall", "manual-roll", "toe-roll"],
     "description": "Balance board or cushion: two-foot then one-foot holds.",
+    "timer": {"work": 30, "rest": 20, "sets": 3},
     "illustrations": ["bosu.svg"],
     "cues": [
       "Near a wall at first",
@@ -1225,6 +1232,7 @@
     "requires": [],
     "supports": ["mohawk", "rail-mohawk", "threeturn", "powerslide", "crazylegs", "grapevine", "spin2", "crisscross", "backcross"],
     "description": "Gentle hip rotation, about 4 minutes. Seated 90/90 switches, 2 × 8, then 5 slow standing hip circles each way per leg.",
+    "timer": {"work": 240, "label": "Move"},
     "cues": [
       "Sit tall and let both knees fall side to side together",
       "Only go as far as is comfortable",
@@ -1253,6 +1261,7 @@
     "requires": ["clamshell", "stretch"],
     "supports": ["mohawk", "rail-mohawk", "spreadeagle", "threeturn", "heel-instep", "crazylegs", "fish", "backfish", "eagle"],
     "description": "Hold a wall, heels together, and turn both feet out from the hips as far as is comfortable. Hold 20 seconds, then 8 small knee bends in that position. 3 rounds.",
+    "timer": {"work": 20, "rest": 20, "sets": 3},
     "cues": [
       "Turn from the hips, not the knees or feet",
       "Squeeze the backs of the hips",
@@ -1295,6 +1304,7 @@
     "requires": [],
     "supports": ["heeltoe-still", "heeltoe", "manual-wall", "manual-roll", "heelwheel", "toe-roll", "curb-manual", "heelstop"],
     "description": "Back against a wall with the heels a foot away, lift the toes as high as they go and lower slowly, then stand on your heels with the toes up and hold. Builds the shins and the balance point a manual needs.",
+    "timer": {"work": 20, "rest": 20, "sets": 3, "label": "Heel stand"},
     "illustrations": ["toe-lift.svg", "heel-stand.svg"],
     "cues": [
       "Toe lifts: 3 × 15, two seconds on the way down",
