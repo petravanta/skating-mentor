@@ -46,11 +46,13 @@
     "style": "foundations",
     "difficulty": 1,
     "requires": ["stance"],
-    "description": "Two-foot lemon shapes: heels in, toes out, then squeeze back together.",
+    "description": "Two-foot lemon shapes, also called bubbles or lemons: heels in, toes out, then squeeze back together. Great as a continuous 5-minute block of bubbles to warm up and build push strength.",
     "illustrations": ["swizzle.svg"],
+    "timer": {"work": 300, "label": "Bubbles"},
     "cues": [
       "Press out through the heels, pull in with the inner thighs",
-      "Stay low the whole time"
+      "Stay low the whole time",
+      "Keep the bubbles flowing one into the next, no stopping between"
     ]
   },
   {
