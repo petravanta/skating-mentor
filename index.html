@@ -1683,6 +1683,13 @@ function timerAct(a){
   if(a==='pause'&&!T.done){T.left=Math.max(0,T.end-Date.now()); T.paused=true; keepAwake(false)}
   else if(a==='resume'){ensureAudio(); T.end=Date.now()+T.left; T.paused=false; keepAwake(true)}
   else if(a==='skip'&&!T.done){const now=Date.now(); T.end=now; if(T.paused){T.paused=false; keepAwake(true)} timerTick(); return}
+  else if((a==='plus'||a==='minus')&&!T.done){
+    // Stretch or shorten the current block by a minute, never below 30 s left
+    const p=T.phases[T.i], left=T.paused?T.left:T.end-Date.now(), d=a==='plus'?60000:-Math.min(60000,Math.max(0,left-30000));
+    if(!d) return;
+    T.phases=T.phases.slice(); T.phases[T.i]={...p,t:p.t+d/1000};
+    if(T.paused) T.left+=d; else T.end+=d;
+  }
   else if(a==='restart'){return timerStart(T.title,T.key,T.phases)}
   else if(a==='close'){clearInterval(timerStart.iv); TIMER=null; keepAwake(false); document.body.classList.remove('timing')}
   else if(a==='alert'){const k=ALERTS.findIndex(x=>x[0]===TSET.alert); setTimerPref('alert',ALERTS[(k+1)%ALERTS.length][0]); ensureAudio(); timerCue('stop')}
@@ -1714,7 +1721,8 @@ function renderTimer(flash){
           `<button class="main" data-tmact="${T.paused?'resume':'pause'}" aria-label="${T.paused?'Resume':'Pause'}" title="${T.paused?'Resume':'Pause'}">${T.paused?'▶':'❚❚'}</button><button data-tmact="skip" aria-label="Skip to next" title="Skip to next">⏭</button>`}
           <button data-tmact="close" aria-label="Close timer" title="Close timer">×</button></div>
       </div>
-      <div class="foot"><span>${T.phases.filter(x=>x.k==='work').length>1?`${T.phases.slice(0,T.i+1).filter(x=>x.k==='work').length} of ${T.phases.filter(x=>x.k==='work').length}`:''}</span>
+      <div class="foot"><span>${T.phases.filter(x=>x.k==='work').length>1?`${T.phases.slice(0,T.i+1).filter(x=>x.k==='work').length} of ${T.phases.filter(x=>x.k==='work').length}`:
+          !T.done&&p.k==='work'?`<button data-tmact="minus" aria-label="One minute less" title="One minute less">−1 min</button> · <button data-tmact="plus" aria-label="One minute more" title="One minute more">+1 min</button>`:''}</span>
         <span>${!T.done?`<button data-tmact="restart">Restart</button> · `:''}<button data-tmact="alert" title="Change how the timer alerts you">${esc(alertName)}</button></span></div>
     </section>`;
     el=host.querySelector('.tdock');
