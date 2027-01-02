@@ -264,6 +264,7 @@ textarea{resize:vertical}
 .tmline{grid-column:2/span 2;margin:2px 0 0}
 .tmbtn{display:inline-flex;gap:6px;align-items:center}
 .tmbtn .ico{font-size:11px}
+.sessbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:-4px 0 4px}
 button.slot{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 button.slot:hover b,button.slot:focus-visible b{color:var(--accent)}
 button.slot .go{display:block;font-size:10px;color:var(--faint);margin-top:2px}
@@ -1250,7 +1251,8 @@ function viewToday(){
       <button class="slot" data-timer="${i}" title="Start a ${it.mins} minute timer" aria-label="Start a ${it.mins} minute timer"><b>${it.mins}</b><span>min</span><span class="go" aria-hidden="true">▶</span></button>
       <div class="role rt">Routine</div>
       <div class="lvl"><button class="rm" data-rmitem="${i}" aria-label="Remove ${esc(it.cn)} from today" title="Remove from today">×</button></div>
-      <p class="name">${esc(it.cn)}</p>${doneRow}</article>`:'';
+      <p class="name">${esc(it.cn)}</p>
+      ${done?'':`<p class="tmline"><button class="btn sm tmbtn" data-timer="${i}"><span class="ico" aria-hidden="true">▶</span> Start timer · ${it.mins} min</button></p>`}${doneRow}</article>`:'';
     const roleName={warm:'Warm-up',work:'Keep building',new:'New skill',review:'Review',off:'Off-skate',pick:'Your pick',fav:'Priority',rt:'Routine'}[it.role];
     const canHave=!done&&s.st!=='O'&&!comfy(s.id)&&conf(s.id)<70&&['new','work','pick','fav'].includes(it.role);
     return `<article class="item${done?' done':''}">
@@ -1260,7 +1262,7 @@ function viewToday(){
       <button class="name" data-open="${s.id}">${esc(s.n)}</button>
       ${it.why?`<p class="why" style="grid-column:2/span 2">${esc(it.why)}</p>`:''}
       <ul style="grid-column:2/span 2">${s.cues.slice(0,s.st==='O'?s.cues.length:2).map(q=>`<li>${esc(q)}</li>`).join('')}</ul>
-      ${s.tm?`<p class="tmline"><button class="btn sm tmbtn" data-timer="${i}"><span class="ico" aria-hidden="true">▶</span> Timer · ${esc(timerSummary(s.tm))}</button></p>`:''}
+      ${done?'':`<p class="tmline"><button class="btn sm tmbtn" data-timer="${i}"><span class="ico" aria-hidden="true">▶</span> Start timer · ${s.tm?esc(timerSummary(s.tm)):it.mins+' min'}</button></p>`}
       ${s.steps.length||s.why?`<p class="howlink small" style="grid-column:2/span 2;margin:0"><button class="link" data-open="${s.id}">How to do it${s.why?', why it helps':''}${s.mis.length?' and common mistakes':''}</button></p>`:''}
       ${illus(s,'card')}
       <div class="rate">${done&&done.r?`<span class="logged">✓ Done · ${RATINGS[done.r]}</span> <button data-undo="${i}">Undo</button>`:
@@ -1303,6 +1305,7 @@ function viewToday(){
       <h2>${rt?esc(rt.name):plan.offOnly?'Off-skate session':'Today’s session'} <span class="muted mono" style="font-size:14px">${total} min${nDone?` · ${nDone} of ${plan.items.length} done`:''}</span></h2>
       ${!rt||rt.items.some(x=>x.auto)?`<button class="btn sm" data-act="shuffle">Suggest different skills</button>`:''}
     </div>
+    ${!finishing&&items&&!allDone?`<div class="sessbar"><button class="btn primary" data-sessiontimer="1"><span aria-hidden="true">▶</span> Time the whole session</button><span class="muted small">Runs ${nDone?'the drills left':'each drill'} in order with a chime and buzz between them, and ticks each one off as its time ends.</span></div>`:''}
     ${finishing&&plan.items.some(it=>it.done)?finishPanel(plan):`<div class="plan">${items||`<div class="panel empty">Nothing fits this combination. Try another spot, or turn on more styles under Skates, spots &amp; styles.</div>`}</div>
     ${finishBar}`}
     ${items&&!rt&&total<+c.minutes-5&&pickList.length?`<p class="muted small">That’s all that fits your level here for now. Add more below, or repeat the ones above.</p>`:''}
@@ -1614,9 +1617,9 @@ function timerSummary(tm){
   return (n>1?n+' × ':'')+fmtSecs(tm.work)+(tm.sides?' each side':'');
 }
 // The run as a list of phases: optional 5 s get-ready, then work / switch sides / rest
-function timerPhases(tm,title){
+function timerPhases(tm,title,noReady){
   const P=[], n=tm.sets||(tm.names?tm.names.length:1), sides=tm.sides?['Left side','Right side']:[null];
-  if(TSET.ready) P.push({k:'ready',t:5,ph:'Get ready',sub:title});
+  if(TSET.ready&&!noReady) P.push({k:'ready',t:5,ph:'Get ready',sub:title});
   for(let i=0;i<n;i++){
     const nm=tm.names&&tm.names[i];
     sides.forEach((sd,j)=>{
@@ -1628,7 +1631,7 @@ function timerPhases(tm,title){
   }
   return P;
 }
-let TIMER=null;   // {title,key,phases,i,end,left,paused,done}
+let TIMER=null;   // {title,key,phases,i,end,left,paused,done,sess}; in a session run each phase has g, the drill it belongs to
 let audioCtx=null, wakeLock=null;
 function ensureAudio(){
   if(TSET.alert!=='chime') return;
@@ -1653,9 +1656,9 @@ async function keepAwake(on){
   }else if(!on&&wakeLock){try{await wakeLock.release()}catch(e){} wakeLock=null}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TIMER&&!TIMER.paused&&!TIMER.done){keepAwake(true); timerTick()}});
-function timerStart(title,key,phases){
+function timerStart(title,key,phases,sess){
   ensureAudio();
-  TIMER={title,key,phases,i:0,paused:false,done:false,end:Date.now()+phases[0].t*1000,left:phases[0].t*1000};
+  TIMER={title,key,phases,sess,i:0,paused:false,done:false,end:Date.now()+phases[0].t*1000,left:phases[0].t*1000};
   clearInterval(timerStart.iv); timerStart.iv=setInterval(timerTick,250);
   document.body.classList.add('timing'); keepAwake(true); renderTimer(); timerTick();
 }
@@ -1665,14 +1668,35 @@ function timerForItem(i){
   if(s&&s.tm) return timerStart(s.n,key,timerPhases(s.tm,s.n));
   timerStart(s?s.n:it.cn,key,timerPhases({work:it.mins*60,label:'Go'},s?s.n:it.cn).map(p=>p.k==='work'?{...p,sub:`${it.mins} min block · ${s?s.n:it.cn}`}:p));
 }
+// One run through every drill still to do: a short get-ready naming the next drill, then its own timer
+// (interval structure if the skill has one, otherwise its recommended minutes). Finishing a drill's time ticks it off.
+const NEXT_READY=15;
+function timerForSession(){
+  const todo=(planCache?planCache.items:[]).filter(it=>!it.done&&(BYID[it.id]||it.cn!=null)); if(!todo.length) return;
+  const N=todo.length, P=[], sess=[];
+  todo.forEach((it,g)=>{
+    const s=BYID[it.id], name=s?s.n:it.cn, tag=`Drill ${g+1} of ${N}`;
+    sess.push({key:it.id||'cn:'+it.cn,name});
+    if(g||TSET.ready) P.push({k:'ready',t:g?NEXT_READY:5,ph:'Next: '+name,sub:[tag,s&&s.tm?timerSummary(s.tm):it.mins+' min',s&&s.cues[0]].filter(Boolean).join(' · '),g});
+    const own=s&&s.tm?timerPhases(s.tm,name,true).map(p=>({...p,sub:tag+' · '+p.sub})):[{k:'work',t:it.mins*60,ph:name,sub:`${tag} · ${it.mins} min`}];
+    own.forEach(p=>P.push({...p,g}));
+  });
+  timerStart('Today’s session','session',P,sess);
+}
+function sessionTick(from,to){   // a drill's time ran out (or was skipped past): tick it off on the plan
+  const T=TIMER, a=T.phases[from], b=to==null?null:T.phases[to];
+  if(!T.sess||!a||a.k==='ready'||(b&&b.g===a.g)) return;
+  const it=planCache&&planCache.items.find(x=>(x.id||'cn:'+x.cn)===T.sess[a.g].key);
+  if(it&&!it.done){it.done={r:0}; savePlan()}
+}
 function timerForSkill(id){const s=BYID[id]; if(s&&s.tm) timerStart(s.n,id,timerPhases(s.tm,s.n))}
 function timerTick(){
   const T=TIMER; if(!T||T.paused||T.done) return;
   let moved=false, cue=null;
   while(Date.now()>=T.end){
     moved=true;
-    if(T.i>=T.phases.length-1){T.done=true; cue='done'; break}
-    T.i++; T.end+=T.phases[T.i].t*1000; cue=T.phases[T.i].k==='work'?'go':'stop';
+    if(T.i>=T.phases.length-1){sessionTick(T.i,null); T.done=true; cue='done'; break}
+    sessionTick(T.i,T.i+1); T.i++; T.end+=T.phases[T.i].t*1000; cue=T.phases[T.i].k==='work'?'go':'stop';
   }
   if(cue) timerCue(cue);   // after catching up on a sleeping tab, one alert for where we are now, not one per missed phase
   if(T.done){clearInterval(timerStart.iv); keepAwake(false)}
@@ -1690,7 +1714,8 @@ function timerAct(a){
     T.phases=T.phases.slice(); T.phases[T.i]={...p,t:p.t+d/1000};
     if(T.paused) T.left+=d; else T.end+=d;
   }
-  else if(a==='restart'){return timerStart(T.title,T.key,T.phases)}
+  else if(a==='restart'){return timerStart(T.title,T.key,T.phases,T.sess)}
+  else if(a==='finish'){clearInterval(timerStart.iv); TIMER=null; keepAwake(false); document.body.classList.remove('timing'); startFinish()}
   else if(a==='close'){clearInterval(timerStart.iv); TIMER=null; keepAwake(false); document.body.classList.remove('timing')}
   else if(a==='alert'){const k=ALERTS.findIndex(x=>x[0]===TSET.alert); setTimerPref('alert',ALERTS[(k+1)%ALERTS.length][0]); ensureAudio(); timerCue('stop')}
   else if(a==='markdone'){
@@ -1708,6 +1733,7 @@ function renderTimer(flash){
   const clock=sec>=60?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):String(sec);
   const pct=T.done?100:Math.min(100,100-ms/(p.t*10));
   const inPlan=planCache&&planCache.items.some(x=>(x.id||'cn:'+x.cn)===T.key&&!x.done);
+  const works=T.phases.filter(x=>x.k==='work'&&x.g===p.g).length;   // work phases in this drill (the whole run outside a session)
   const alertName=(ALERTS.find(x=>x[0]===TSET.alert)||ALERTS[0])[1]+(TSET.alert!=='silent'&&!canBuzz()&&TSET.alert==='buzz'?' (no vibration here)':'');
   let el=host.querySelector('.tdock');
   const sig=T.i+'|'+T.paused+'|'+T.done+'|'+TSET.alert+'|'+inPlan;
@@ -1716,14 +1742,15 @@ function renderTimer(flash){
       <div class="bar"><i></i></div>
       <div class="in">
         <div class="clock" aria-live="off"></div>
-        <div class="what"><div class="ph" aria-live="polite">${T.done?'Done ✓':T.paused?'Paused · '+esc(p.ph):esc(p.ph)}</div><div class="sub">${esc(T.done?T.title:p.sub)}</div></div>
-        <div class="ctl">${T.done?`${inPlan?`<button class="main wide" data-tmact="markdone">✓ Mark done</button>`:''}<button class="wide" data-tmact="restart">Again</button>`:
+        <div class="what"><div class="ph" aria-live="polite">${T.done?(T.sess?'Session done ✓':'Done ✓'):T.paused?'Paused · '+esc(p.ph):esc(p.ph)}</div><div class="sub">${esc(T.done?T.title:p.sub)}</div></div>
+        <div class="ctl">${T.done?T.sess?`<button class="main wide" data-tmact="finish">Finish session ✦</button>`:`${inPlan?`<button class="main wide" data-tmact="markdone">✓ Mark done</button>`:''}<button class="wide" data-tmact="restart">Again</button>`:
           `<button class="main" data-tmact="${T.paused?'resume':'pause'}" aria-label="${T.paused?'Resume':'Pause'}" title="${T.paused?'Resume':'Pause'}">${T.paused?'▶':'❚❚'}</button><button data-tmact="skip" aria-label="Skip to next" title="Skip to next">⏭</button>`}
           <button data-tmact="close" aria-label="Close timer" title="Close timer">×</button></div>
       </div>
-      <div class="foot"><span>${T.phases.filter(x=>x.k==='work').length>1?`${T.phases.slice(0,T.i+1).filter(x=>x.k==='work').length} of ${T.phases.filter(x=>x.k==='work').length}`:
-          !T.done&&p.k==='work'?`<button data-tmact="minus" aria-label="One minute less" title="One minute less">−1 min</button> · <button data-tmact="plus" aria-label="One minute more" title="One minute more">+1 min</button>`:''}</span>
-        <span>${!T.done?`<button data-tmact="restart">Restart</button> · `:''}<button data-tmact="alert" title="Change how the timer alerts you">${esc(alertName)}</button></span></div>
+      <div class="foot"><span>${T.sess&&!T.done&&(p.k!=='work'||works>1)?`Drill ${p.g+1} of ${T.sess.length}${works>1?` · ${T.phases.slice(0,T.i+1).filter(x=>x.k==='work'&&x.g===p.g).length} of ${works}`:''}`:
+          !T.sess&&works>1?`${T.phases.slice(0,T.i+1).filter(x=>x.k==='work').length} of ${works}`:
+          !T.done&&p.k==='work'?`${T.sess?`${p.g+1}/${T.sess.length} · `:''}<button data-tmact="minus" aria-label="One minute less" title="One minute less">−1 min</button> · <button data-tmact="plus" aria-label="One minute more" title="One minute more">+1 min</button>`:''}</span>
+        <span>${!T.done&&!T.sess?`<button data-tmact="restart">Restart</button> · `:''}<button data-tmact="alert" title="Change how the timer alerts you">${esc(alertName)}</button></span></div>
     </section>`;
     el=host.querySelector('.tdock');
     if(flash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('flash')}
@@ -1732,14 +1759,15 @@ function renderTimer(flash){
   el.querySelector('.bar i').style.width=pct+'%';
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-tmact],[data-timer],[data-timerskill]'); if(!b) return;
+  const b=e.target.closest('[data-tmact],[data-timer],[data-timerskill],[data-sessiontimer]'); if(!b) return;
   e.stopPropagation();
   if(b.dataset.tmact) timerAct(b.dataset.tmact);
+  else if(b.dataset.sessiontimer) timerForSession();
   else if(b.dataset.timer) timerForItem(+b.dataset.timer);
   else timerForSkill(b.dataset.timerskill);
 },true);
 function timerPanel(){
-  return `<p class="small">A countdown for timed exercises like wall sits, planks and stretches, and for any drill’s block of minutes. When a set or rest ends it gives a quiet chime and a short buzz, so you don’t have to watch the screen.</p>
+  return `<p class="small">A countdown for timed exercises like wall sits, planks and stretches, and for any drill’s block of minutes. On Today, every drill has a Start timer button, and Time the whole session runs them all in order. When a set or rest ends it gives a quiet chime and a short buzz, so you don’t have to watch the screen.</p>
     <div class="row">${ALERTS.map(([k,l])=>`<button class="chip" aria-pressed="${TSET.alert===k}" data-tmpref="alert" data-v="${k}">${l}</button>`).join('')}<button class="btn sm ghost" data-tmpref="test">Try it</button></div>
     ${canBuzz()?'':`<p class="small muted">This browser can’t vibrate (iPhones and most desktops can’t), so the chime is the only alert here. Silent shows the countdown and a flash only.</p>`}
     <label class="small row" style="gap:8px"><input type="checkbox" data-tmpref="awake"${TSET.awake?' checked':''}${canWake()?'':' disabled'}> Keep the screen on while the timer runs${canWake()?'':' (not supported in this browser)'}</label>
